@@ -1,0 +1,20 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    match /{allPaths=**} {
+      // Anyone can read images
+      allow read: if true;
+      // Only admins can upload
+      allow write: if isAdmin();
+    }
+  }
+}

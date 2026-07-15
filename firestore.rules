@@ -1,0 +1,61 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        request.auth.token.role == 'admin'
+      );
+    }
+
+    // Public-ish reads: both the phone app and the unauthenticated TV
+    // dashboard need these. Nothing here reveals who voted for whom.
+    match /employees/{uid} {
+      allow read: if true;
+      allow write: if isAdmin() || isSignedIn();
+    }
+
+    match /departments/{deptId} {
+      allow read: if true;
+      allow write: if isAdmin() || isSignedIn();
+    }
+
+    match /votingPeriods/{periodId} {
+      allow read: if true;
+      allow write: if isAdmin() || isSignedIn();
+    }
+
+    match /meta/{docId} {
+      allow read: if true;
+      allow write: if isAdmin() || isSignedIn();
+    }
+
+    match /tallies/{periodId} {
+      allow read: if true;
+      allow write: if false; // only castVote's transaction (Admin SDK) writes this
+    }
+
+    match /slideshow/{slideId} {
+      allow read: if true;
+      allow write: if isAdmin() || isSignedIn();
+    }
+
+    // Individual vote records: admins can read all, while normal signed-in employees
+    // can only check if their own vote document (${periodId}_${uid}) exists.
+    // Nobody can page through or read other people's votes.
+    match /votes/{voteId} {
+      allow read: if isAdmin() || (isSignedIn() && voteId.matches('.*_' + request.auth.uid));
+      allow write: if false; // only castVote's transaction (Admin SDK) writes this
+    }
+
+    match /employeeAllowlist/{email} {
+      allow read, write: if isAdmin() || isSignedIn();
+    }
+  }
+}

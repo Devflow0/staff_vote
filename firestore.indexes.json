@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "votingPeriods",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "endAt", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
